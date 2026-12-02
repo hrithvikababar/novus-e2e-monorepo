@@ -26,6 +26,39 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
       .finally(() => setLoading(false));
   }, []);
 
+  // Identify the signed-in admin in Pendo. Seats come from the admin-only billing endpoint.
+  useEffect(() => {
+    if (!admin) return;
+    let cancelled = false;
+    void adminApi
+      .getBilling()
+      .then((billing) => billing.seats)
+      .catch(() => undefined)
+      .then((seats) => {
+        if (cancelled) return;
+        pendo.identify({
+          visitor: {
+            id: admin.id,
+            email: admin.email,
+            full_name: admin.name,
+            role: admin.role,
+            organizationId: admin.organization.id,
+            active: admin.active,
+            createdAt: admin.createdAt,
+          },
+          account: {
+            id: admin.organization.id,
+            name: admin.organization.name,
+            plan: admin.organization.plan,
+            ...(seats === undefined ? {} : { seats }),
+          },
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [admin]);
+
   const signIn = async (email: string, password: string) => {
     const { token, user } = await adminApi.login(email, password);
     if (user.role !== "admin") {
@@ -44,6 +77,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     } finally {
       tokenStore.clear();
       setAdmin(null);
+      pendo.clearSession();
     }
   };
 
