@@ -1,3 +1,7 @@
 node_modules
 dist
 .env
+
+# Pendo build tracking: private manifests and generated runtime modules
+.pendo-build
+apps/*/src/pendo-build.js

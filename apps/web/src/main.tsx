@@ -4,6 +4,10 @@ import { BrowserRouter } from "react-router-dom";
 import "@fieldnotes/ui/styles.css";
 import { App } from "./App";
 import { AuthProvider } from "./auth/AuthContext";
+import { buildId } from "./pendo-build";
+
+// Boot the Pendo agent once, anonymously. The visitor is identified after sign-in.
+pendo.initialize({ buildId, visitor: { id: "" } });
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing #root element");
