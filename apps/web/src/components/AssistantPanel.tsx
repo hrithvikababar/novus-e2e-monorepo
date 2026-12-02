@@ -1,5 +1,6 @@
 import { Button, ErrorMessage, TextAreaField } from "@fieldnotes/ui";
 import { useState, type FormEvent } from "react";
+import { trackAssistantReplyReceived } from "../analytics/assistantEvents";
 import { api, type ChatMessage } from "../api/client";
 
 export function AssistantPanel() {
@@ -18,10 +19,24 @@ export function AssistantPanel() {
     setSending(true);
     setError(null);
     try {
-      const { reply } = await api.askAssistant(next);
+      const { reply, model } = await api.askAssistant(next);
+      // Track Event: the assistant answered (model is null when the assistant isn't configured).
+      trackAssistantReplyReceived({
+        outcome: "reply",
+        conversationLength: next.length,
+        model: model ?? "none",
+        assistantConfigured: model !== null,
+      });
       setMessages([...next, { role: "assistant", content: reply }]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The assistant could not answer");
+      const message = err instanceof Error ? err.message : "The assistant could not answer";
+      // Track Event: the assistant request failed.
+      trackAssistantReplyReceived({
+        outcome: "error",
+        conversationLength: next.length,
+        errorMessage: message.slice(0, 100),
+      });
+      setError(message);
     } finally {
       setSending(false);
     }
